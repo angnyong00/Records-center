@@ -1687,6 +1687,31 @@ select option { background: #0c0c0c; color: #f2f2f2; }
 .cp-crumbs { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .cp-tb[disabled] { opacity: 0.3; cursor: default; pointer-events: none; }
 .cp-reader-body.is-list { padding-bottom: 24px; }
+
+/* ---- 은은한 SF 효과 (1단계) ---- */
+.cp-mini > div > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cp-mini > div { min-width: 0; }
+.cp-root { animation: cp-boot 0.9s ease-out both; }
+@keyframes cp-boot { 0% { opacity: 0; filter: brightness(1.8); } 60% { opacity: 1; } 100% { opacity: 1; filter: none; } }
+.cp-reader-body { animation: cp-in 0.35s ease-out both; }
+@keyframes cp-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.cp-reader { position: relative; }
+.cp-reader::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgb(var(--cp-acc) / 0.05), transparent) no-repeat;
+  background-size: 100% 26%;
+  animation: cp-scan 11s linear infinite;
+}
+@keyframes cp-scan { from { background-position: 0 -30%; } to { background-position: 0 130%; } }
+.cp-related-row { transition: background 0.25s, color 0.25s, transform 0.25s, box-shadow 0.25s; }
+.cp-related-row:hover { transform: translateX(3px); box-shadow: inset 2px 0 0 rgb(var(--cp-acc) / 0.65), 0 0 18px rgb(var(--cp-acc) / 0.08); }
+.cp-tb { transition: border-color 0.25s, color 0.25s, background 0.25s, box-shadow 0.25s; }
+.cp-tb:hover { box-shadow: 0 0 14px rgb(var(--cp-acc) / 0.2); }
+.cp-channel { transition: background 0.25s, box-shadow 0.25s; }
+.cp-channel:hover { box-shadow: 0 0 18px rgb(var(--cp-acc) / 0.08); }
+@media (prefers-reduced-motion: reduce) {
+  .cp-root, .cp-reader-body, .cp-reader::after { animation: none; }
+}
 </style>
 </head>
 <body>
@@ -3182,7 +3207,7 @@ function syncSide() {
   }
   const ch = currentChannel()
   const idx = ch ? chans.indexOf(ch) : -1
-  orbitUpdate(orbitEl, chans.map(c => c.posts.length), idx, ch ? ch.name : '—')
+  orbitUpdate(orbitEl, chans.map(c => c.posts.length), idx, 'ARCHIVE')
   byId('chan-count').textContent = pad(chans.length)
   $(miniEl, '[data-r="ch"]').textContent = ch ? ch.name : '—'
   $(miniEl, '[data-r="cnt"]').textContent = `${ch ? ch.posts.length : 0}`
