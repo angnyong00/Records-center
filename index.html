@@ -1691,7 +1691,8 @@ select option { background: #0c0c0c; color: #f2f2f2; }
 /* ---- 은은한 SF 효과 (1단계) ---- */
 .cp-mini > div > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cp-mini > div { min-width: 0; }
-.cp-root { animation: cp-boot 0.9s ease-out both; }
+html.unlocked .cp-root { animation: cp-boot 0.9s ease-out both; }
+html:not(.unlocked) .cp-root { visibility: hidden; }
 @keyframes cp-boot { 0% { opacity: 0; filter: brightness(1.8); } 60% { opacity: 1; } 100% { opacity: 1; filter: none; } }
 .cp-reader-body { animation: cp-in 0.35s ease-out both; }
 @keyframes cp-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -1712,13 +1713,53 @@ select option { background: #0c0c0c; color: #f2f2f2; }
 @media (prefers-reduced-motion: reduce) {
   .cp-root, .cp-reader-body, .cp-reader::after { animation: none; }
 }
+
+/* ---- 잠금 화면 ---- */
+#lockScreen { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: radial-gradient(ellipse at 50% 40%, #0b1220 0%, #02040a 70%); color: #e9edf5; font-family: 'Chakra Petch', 'Noto Sans KR', monospace; }
+#lockScreen.lk-off { display: none; }
+#lockScreen .lk-box { width: min(380px, 100%); padding: 34px 30px 28px; border: 1px solid rgba(255,255,255,0.16); border-radius: 28px;
+  background: rgba(10, 14, 24, 0.72); box-shadow: 0 0 60px rgba(255,255,255,0.04); text-align: center; position: relative; }
+#lockScreen .lk-brand { font-size: 11px; letter-spacing: 0.28em; color: rgba(233,237,245,0.55); }
+#lockScreen .lk-ring { width: 84px; height: 84px; margin: 22px auto 18px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.22); position: relative; }
+#lockScreen .lk-ring::before { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid transparent; border-top-color: #fff; border-right-color: rgba(255,255,255,0.35); animation: lk-spin 6s linear infinite; }
+#lockScreen .lk-ring::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 14px rgba(255,255,255,0.8); }
+@keyframes lk-spin { to { transform: rotate(360deg); } }
+#lockScreen h1 { margin: 0 0 6px; font-family: 'Orbitron', 'Chakra Petch', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.2em; }
+#lockScreen .lk-sub { margin: 0 0 18px; font-size: 12px; line-height: 1.5; color: rgba(233,237,245,0.55); min-height: 18px; }
+#lockScreen input { display: block; width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 12px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.04); color: #fff; font: inherit; font-size: 15px; letter-spacing: 0.12em; text-align: center; outline: none; transition: border-color .25s, box-shadow .25s; }
+#lockScreen input:focus { border-color: rgba(255,255,255,0.65); box-shadow: 0 0 16px rgba(255,255,255,0.12); }
+#lockScreen input::placeholder { letter-spacing: 0.16em; font-size: 11px; color: rgba(233,237,245,0.35); }
+#lockScreen .lk-msg { min-height: 18px; margin: 4px 0 10px; font-size: 12px; color: #ff9aa2; }
+#lockScreen .lk-btns { display: flex; gap: 8px; justify-content: center; }
+#lockScreen button { padding: 10px 22px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.06); color: #fff;
+  font: inherit; font-size: 12px; letter-spacing: 0.2em; cursor: pointer; transition: box-shadow .25s, background .25s; }
+#lockScreen button:hover:not(:disabled) { background: rgba(255,255,255,0.14); box-shadow: 0 0 16px rgba(255,255,255,0.2); }
+#lockScreen button:disabled { opacity: 0.4; cursor: default; }
+#lockScreen .lk-box.lk-shake { animation: lk-shake .35s; }
+@keyframes lk-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 </style>
 </head>
 <body>
 <style id="cursorRuleTag">
 </style>
+<div id="lockScreen" role="dialog" aria-modal="true" aria-label="Access control">
+  <div class="lk-box" id="lkBox">
+    <div class="lk-brand">ARCHIVE · ACCESS CONTROL</div>
+    <div class="lk-ring" aria-hidden="true"></div>
+    <h1 id="lkTitle">ENTER ACCESS CODE</h1>
+    <p class="lk-sub" id="lkSub"></p>
+    <input id="lkCur" type="password" autocomplete="current-password" placeholder="ACCESS CODE" aria-label="Access code">
+    <input id="lkNew" type="password" autocomplete="new-password" placeholder="NEW ACCESS CODE" aria-label="New access code">
+    <input id="lkNew2" type="password" autocomplete="new-password" placeholder="CONFIRM NEW CODE" aria-label="Confirm new access code">
+    <div class="lk-msg" id="lkMsg" role="alert"></div>
+    <div class="lk-btns"><button type="button" id="lkOk">UNLOCK</button><button type="button" id="lkCancel" hidden>CANCEL</button></div>
+  </div>
+</div>
 <main class="cp-root" id="app"></main>
 <script>
+window.__boot = function () {
 /* ---------- helpers ---------- */
 const round2 = v => Math.round(v * 100) / 100
 const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v))
@@ -2699,6 +2740,7 @@ root.innerHTML = `
           <span class="cp-label">데이터 관리</span>
           <div id="storageInfo" class="cp-storage">계산 중…</div>
           <div class="cp-row"><button type="button" class="cp-tb" id="bk">백업 내려받기</button><button type="button" class="cp-tb" id="rs">백업 파일 복원</button></div>
+          <div class="cp-row"><button type="button" class="cp-tb" id="chgPw">비밀번호 변경</button></div>
           <input type="file" id="file" accept="application/json,.json" hidden>
         </section>
       </div>
@@ -3996,6 +4038,7 @@ byId('bk').onclick = async () => {
   }
 }
 byId('rs').onclick = () => byId('file').click()
+byId('chgPw').onclick = () => window.__lockUI && window.__lockUI('change')
 byId('file').onchange = e => {
   const f = e.target.files[0]
   e.target.value = ''
@@ -4119,6 +4162,110 @@ drift(0.56, 0.08, 2400, v => {
   updateMeters()
 })
 
+
+}
 </script>
+<script>
+/* 접근 코드 잠금: 코드 자체는 어디에도 저장하지 않고, 이 브라우저에 솔트+해시(PBKDF2)만 저장합니다. */
+(function () {
+  const LKEY = 'space-archive-lock-v1'
+  const ITER = 250000
+  const $ = id => document.getElementById(id)
+  const enc = new TextEncoder()
+  const b64 = u => btoa(String.fromCharCode.apply(null, u))
+  const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0))
+  const root = document.documentElement
+  const scr = $('lockScreen'), box = $('lkBox')
+  const cur = $('lkCur'), nw = $('lkNew'), nw2 = $('lkNew2')
+  const msg = $('lkMsg'), ok = $('lkOk'), cancel = $('lkCancel')
+  let mode = 'unlock', booted = false, fails = 0
+
+  const hasCrypto = !!(window.crypto && crypto.subtle)
+  const read = () => { try { return JSON.parse(localStorage.getItem(LKEY)) } catch (e) { return null } }
+
+  async function derive(pw, salt, iter) {
+    const k = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits'])
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, k, 256))
+  }
+  const same = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0 }
+  async function verify(pw) {
+    const r = read()
+    if (!r) return false
+    return same(await derive(pw, unb64(r.s), r.i), unb64(r.h))
+  }
+  async function store(pw) {
+    const salt = crypto.getRandomValues(new Uint8Array(16))
+    const h = await derive(pw, salt, ITER)
+    localStorage.setItem(LKEY, JSON.stringify({ s: b64(salt), h: b64(h), i: ITER }))
+  }
+
+  function show(m) {
+    mode = m
+    scr.classList.remove('lk-off')
+    msg.textContent = ''
+    ;[cur, nw, nw2].forEach(i => { i.value = ''; i.hidden = true })
+    cancel.hidden = m !== 'change'
+    if (m === 'unlock') {
+      $('lkTitle').textContent = 'ENTER ACCESS CODE'; $('lkSub').textContent = 'Authentication required.'
+      cur.hidden = false; ok.textContent = 'UNLOCK'; cur.focus()
+    } else if (m === 'set') {
+      $('lkTitle').textContent = 'SET ACCESS CODE'; $('lkSub').textContent = 'Choose a code (4+ characters). It is stored only in this browser, never in the site code.'
+      nw.hidden = false; nw2.hidden = false; ok.textContent = 'SAVE'; nw.focus()
+    } else if (m === 'change') {
+      $('lkTitle').textContent = 'CHANGE ACCESS CODE'; $('lkSub').textContent = 'Enter your current code, then a new one.'
+      cur.hidden = false; nw.hidden = false; nw2.hidden = false; ok.textContent = 'CHANGE'; cur.focus()
+    } else {
+      $('lkTitle').textContent = 'LOCK UNAVAILABLE'
+      $('lkSub').textContent = 'This browser cannot run the lock (it needs a secure https page). The archive is NOT protected here.'
+      ok.textContent = 'CONTINUE'
+    }
+  }
+  const fail = text => { msg.textContent = text; box.classList.remove('lk-shake'); void box.offsetWidth; box.classList.add('lk-shake') }
+
+  function boot() {
+    if (booted) return
+    booted = true
+    scr.classList.add('lk-off')
+    root.classList.add('unlocked')
+    try { window.__boot() } catch (e) { console.error(e) }
+  }
+
+  let busy = false
+  async function submit() {
+    if (busy) return
+    busy = true; ok.disabled = true
+    try {
+      if (mode === 'nocrypto') return boot()
+      if (mode === 'unlock') {
+        if (await verify(cur.value)) { fails = 0; return boot() }
+        fails++
+        fail('Incorrect code.')
+        cur.value = ''
+        await new Promise(r => setTimeout(r, Math.min(fails * 800, 8000)))
+        cur.focus()
+      } else {
+        if (mode === 'change' && !(await verify(cur.value))) return fail('Current code is incorrect.')
+        if (nw.value.length < 4) return fail('Use at least 4 characters.')
+        if (nw.value !== nw2.value) return fail('The two codes do not match.')
+        try { await store(nw.value) } catch (e) { return fail('Could not save (browser storage is unavailable).') }
+        if (mode === 'set') return boot()
+        scr.classList.add('lk-off')
+        alert('비밀번호가 변경되었습니다.')
+      }
+    } finally {
+      busy = false; ok.disabled = false
+    }
+  }
+  ok.addEventListener('click', submit)
+  ;[cur, nw, nw2].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') submit() }))
+  cancel.addEventListener('click', () => scr.classList.add('lk-off'))
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && mode === 'change' && !scr.classList.contains('lk-off')) scr.classList.add('lk-off') })
+
+  window.__lockUI = m => { if (booted && m === 'change') show('change') }
+  if (!hasCrypto) show('nocrypto')
+  else show(read() ? 'unlock' : 'set')
+})()
+</script>
+
 </body>
 </html>
